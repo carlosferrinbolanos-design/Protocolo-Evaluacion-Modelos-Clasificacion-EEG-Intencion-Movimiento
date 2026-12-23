@@ -1,0 +1,30 @@
+{
+  "title": "Comparación de técnicas de aprendizaje de máquina para la decodificación de intención de movimiento de la mano a partir de señales superficiales de EEG orientado al comando de una órtesis robótica: código y resultados",
+  "upload_type": "software",
+  "description": "<p>Código y resultados del protocolo de evaluación comparativa, sin fuga de información, para decodificar la intención de movimiento de la mano a partir de señales superficiales de EEG. El protocolo usa diez particiones repetidas disjuntas por participante y una configuración fijada de antemano.</p><p>Se comparan seis modelos (CSP+LDA, FBCSP+SVM, MDM, EEGNet, ShallowConvNet y DeepConvNet) en seis conjuntos de evaluación de tres bases de BNCI Horizon 2020 (001-2017, 001-2019 y 001-2020). La comparación entre modelos usa la prueba de Friedman, la prueba post hoc de Nemenyi y un diagrama de diferencia crítica. Incluye además una ablación exploratoria de banda de frecuencia.</p><p>No se redistribuyen datos EEG; se descargan de sus fuentes oficiales.</p>",
+  "creators": [
+    {
+      "name": "Rodriguez Chamorro, David Aogusto",
+      "affiliation": "Universidad Santiago de Cali"
+    },
+    {
+      "name": "Ferrin Bolaños, Carlos Diego",
+      "affiliation": "Universidad Santiago de Cali",
+      "orcid": "0000-0002-2739-9205"
+    }
+  ],
+  "license": "MIT",
+  "keywords": [
+    "brain-computer interface",
+    "EEG",
+    "spinal cord injury",
+    "hand orthosis",
+    "machine learning",
+    "deep learning",
+    "data leakage",
+    "Friedman test",
+    "critical difference diagram"
+  ],
+  "language": "spa",
+  "version": "2026"
+}
