@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "Si usa este código o estos resultados, cite el artículo y este repositorio."
 title: "Protocolo de evaluación comparativa con diagrama de diferencia crítica para decodificar la intención de movimiento de mano desde EEG orientado a órtesis en lesión medular — código y resultados reproducibles"
-version: "1.0-articulo"
+version: "1.0.0"
 date-released: "2026-11-17"
 license: MIT
 repository-code: "https://github.com/carlosferrinbolanos-design/Protocolo-Evaluacion-Modelos-Clasificacion-EEG-Intencion-Movimiento"

@@ -1,159 +1,124 @@
 # Protocolo de evaluación comparativa con diagrama de diferencia crítica para decodificar la intención de movimiento de mano desde EEG orientado a órtesis en lesión medular
 
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](LICENSE)
-[![Python 3.13](https://img.shields.io/badge/python-3.13-blue.svg)](https://www.python.org/)
-[![Abrir en Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/carlosferrinbolanos-design/Protocolo-Evaluacion-Modelos-Clasificacion-EEG-Intencion-Movimiento/blob/main/TESIS_pipeline_reproducible.ipynb)
-[![Versión](https://img.shields.io/badge/versión-v1.0--articulo-green.svg)](docs/CHANGELOG.md)
+[![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/)
 
-> **Actualización (21-11-2026): la versión citada en el artículo es la corrida v5, en [`v5/`](v5/README.md).** Allí están el código de la corrida v5, la ablación de banda (A1, A2, B1 y C1 Tensor-CSPNet), las tablas agregadas y la procedencia (SHA-256) de cada script. El contenido de la raíz (`v1.0-articulo`) corresponde a la evaluación v2, declarada piloto no citable el 14-11-2026; se conserva como registro histórico.
-
-**Repositorio de verificación de la reproducibilidad del artículo.** Contiene el código, la configuración, los manifiestos de épocas, las predicciones por época, las tablas, las figuras y un cuaderno documentado. Con ellos, cualquier revisor puede regenerar y comprobar cada número publicado. **No contiene datos EEG:** se descargan de sus fuentes oficiales.
+**Este repositorio contiene el código y los resultados del artículo.** El código de la evaluación está en [`v5/code`](v5/code), el de la ablación exploratoria de banda en [`v5/ablacion_banda/code`](v5/ablacion_banda/code), las tablas de resultados en [`v5/tablas`](v5/tablas) y el registro de procedencia (SHA-256 de los archivos ejecutados) en [`v5/PROCEDENCIA.md`](v5/PROCEDENCIA.md). **No contiene datos EEG:** se descargan de sus fuentes oficiales.
 
 **Autores:** David Aogusto Rodriguez Chamorro (estudiante) y Carlos Diego Ferrin Bolaños (director). Universidad Santiago de Cali, Facultad de Ingeniería, Maestría en Informática.
 
 ## Resumen
-La decodificación de la intención de movimiento de mano a partir del EEG se propone para controlar órtesis en lesión medular, pero suele evaluarse con particiones aleatorias por ensayo, que permiten la **fuga de información** entre sujetos, y con comparaciones de dos modelos sobre un solo conjunto de datos. Este trabajo propone y aplica un protocolo de evaluación comparativa en cuatro etapas (**Análisis → Diseño → Implementación → Pruebas**).
+La electroencefalografía (EEG) permite detectar la intención de mover la mano para controlar órtesis en lesión medular (LM), pero suele evaluarse de formas que inflan el desempeño: datos de una misma persona en entrenamiento y prueba, un solo conjunto y solo la exactitud. Para determinar qué modelos difieren significativamente, el artículo propone un protocolo con diez particiones repetidas disjuntas por participante, configuración fijada de antemano, permutación de etiquetas como control de la fuga que depende de ellas y comparación con la prueba de Friedman, la prueba post hoc de Nemenyi y un diagrama de diferencia crítica (DC).
 
-El protocolo compara seis modelos (**CSP+LDA, FBCSP+SVM, MDM, EEGNet, ShallowConvNet y DeepConvNet**) en conjuntos públicos de BNCI Horizon 2020 (001-2017, 001-2019 y 001-2020) con estas reglas:
-- particiones **80/20 disjuntas por participante**;
-- **control por permutación de etiquetas**;
-- métricas corregidas por azar (**exactitud balanceada, F1 macro, kappa y MCC**);
-- **prueba global** de Friedman y **diagrama de diferencia crítica (DC)** de Nemenyi, complementados con Wilcoxon-Holm y una prueba bayesiana con ROPE.
+El protocolo se aplicó a seis modelos (**CSP+LDA, FBCSP+SVM, MDM, EEGNet, ShallowConvNet y DeepConvNet**) en seis conjuntos de evaluación de tres bases de BNCI Horizon 2020 (001-2017 ejecución e imaginación, 001-2019 con lesión medular, y 001-2020 con electrodos de gel, agua y secos).
 
-Con 10 particiones repetidas, ningún modelo supera de forma significativa al azar en 001-2017. En 001-2019 (lesión medular), solo el MDM queda consistentemente por encima del azar (0,220 frente a 0,200), sin significancia después de Holm, y ningún par de modelos difiere según Nemenyi.
+Resultados principales:
+- En 001-2017 y 001-2019, solo las redes convolucionales superaron el azar de forma robusta. La mejor exactitud balanceada fue la de EEGNet: 0.263 frente a 0.143 en 001-2017 ejecución y 0.258 frente a 0.200 en el conjunto con lesión medular (*p* de Holm = 0.036).
+- **14 de las 36 combinaciones** de modelo y conjunto fueron robustas (*p* de Holm < 0.05 e IC 95 % por encima del azar).
+- Friedman mostró diferencias entre los rangos de los seis modelos (χ²(5) = 22.48; *p* < 0.001; Iman-Davenport F(5, 25) = 14.94). Rangos promedio: EEGNet 1.67, ShallowConvNet 2.17, DeepConvNet 2.33, MDM 4.50, CSP+LDA 5.00 y FBCSP+SVM 5.33.
+- Con DC = 3.08, Nemenyi separó a EEGNet de CSP+LDA (diferencia de rangos 3.33) y de FBCSP+SVM (3.67), y a ShallowConvNet de FBCSP+SVM (3.17). **Ningún modelo fue superior a todos los demás.**
+- Una ablación exploratoria sugirió una posible contribución de la banda de 0.5–3 Hz a esa ventaja: EEGNet restringida a 0.5–3 Hz obtuvo valores próximos a los de banda ancha, mientras que en 8–30 Hz cayó al azar salvo en 001-2017 ejecución.
 
-> **Conjunto de evaluación:** cada combinación de conjunto de datos y condición que se evalúa por separado (001-2017 ejecución, 001-2017 imaginación, 001-2019 lesión medular; 001-2020 gel, agua y seco). En las pruebas estadísticas, cada conjunto de evaluación actúa como un bloque.
+Los efectos son pequeños; el aporte principal del trabajo es el protocolo.
+
+> **Conjunto de evaluación:** cada combinación de base de datos y condición que se evalúa por separado (001-2017 ejecución, 001-2017 imaginación, 001-2019 lesión medular; 001-2020 gel, agua y seco). En las pruebas estadísticas, cada conjunto de evaluación actúa como un bloque (N = 6).
+
+## Resultados principales (Tabla 4 del artículo)
+Exactitud balanceada entre participantes: media de 10 particiones y, entre paréntesis, IC 95 % por bootstrap de participantes; † combinación robusta (*p* de Holm < 0.05 e IC por encima del azar). Fuente: [`v5/tablas/v5_cross_subject_summary_holm.csv`](v5/tablas/v5_cross_subject_summary_holm.csv).
+
+| Conjunto de evaluación | Azar | CSP+LDA | FBCSP+SVM | MDM | EEGNet | ShallowConvNet | DeepConvNet |
+|---|---|---|---|---|---|---|---|
+| 001-2017 ejecución | 0.143 | 0.138 (0.136–0.149) | 0.140 (0.135–0.146) | 0.149 (0.145–0.152) | **0.263†** (0.236–0.286) | 0.223† (0.209–0.252) | 0.207† (0.193–0.228) |
+| 001-2017 imaginación | 0.143 | 0.143 (0.138–0.147) | 0.141 (0.135–0.147) | 0.147 (0.142–0.149) | **0.198†** (0.190–0.211) | 0.193† (0.184–0.204) | 0.164† (0.158–0.174) |
+| 001-2019 lesión medular | 0.200 | 0.198 (0.193–0.217) | 0.201 (0.195–0.209) | 0.205 (0.197–0.227) | **0.258†** (0.249–0.293) | 0.231† (0.222–0.245) | 0.244† (0.234–0.256) |
+| 001-2020 gel | 0.500 | 0.521† (0.511–0.536) | 0.511 (0.504–0.529) | 0.517 (0.500–0.544) | 0.528 (0.500–0.542) | 0.529 (0.497–0.564) | 0.518 (0.497–0.526) |
+| 001-2020 agua | 0.500 | 0.483 (0.464–0.494) | 0.502 (0.491–0.512) | 0.495 (0.483–0.510) | 0.527† (0.506–0.546) | 0.524 (0.497–0.538) | 0.541† (0.522–0.553) |
+| 001-2020 seco | 0.500 | 0.512 (0.495–0.524) | 0.498 (0.478–0.509) | 0.502 (0.492–0.515) | 0.517 (0.497–0.530) | 0.535† (0.516–0.557) | 0.557† (0.535–0.582) |
+
+**Comparación global (Friedman, Nemenyi y diagrama de diferencia crítica):**
+- Friedman sobre las exactitudes balanceadas medias, con corrección por empates: χ²(5) = 22.48; *p* < 0.001. Iman-Davenport: F(5, 25) = 14.94; *p* < 0.001. Diferencia crítica DC = 3.08 (q_α = 2.850, α = 0.05, k = 6, N = 6).
+- Nemenyi: diferencias significativas en EEGNet–CSP+LDA (3.33), EEGNet–FBCSP+SVM (3.67) y ShallowConvNet–FBCSP+SVM (3.17).
+- Los seis bloques no son independientes, por lo que Friedman y Nemenyi se leen como una descripción exploratoria; la decisión se basó en la comparación de cada combinación con su propio azar.
+
+**Controles:**
+- Dentro de cada participante, la señal de 0.5 a 3 Hz superó el azar en 001-2017 ejecución (0.205), 001-2017 imaginación (0.180), 001-2019 (0.391) y 001-2020 gel (0.550), pero no en 001-2020 agua (0.507) ni seco (0.505).
+- Los mejores modelos de cada conjunto superaron los 200 reentrenamientos con etiquetas de entrenamiento permutadas (*p* = 0.005 en los seis conjuntos).
+
+**Ablación exploratoria de banda (Tabla 5 del artículo):** fuente [`v5/tablas/ablation_summary_36.csv`](v5/tablas/ablation_summary_36.csv). EEGNet en 0.5–3 Hz (A1) superó el azar en cinco de seis conjuntos; EEGNet en 8–30 Hz (A2) quedó en el azar salvo en 001-2017 ejecución; A1 superó a A2 en 001-2017 ejecución, 001-2017 imaginación y 001-2019; Tensor-CSPNet en banda baja (C1) superó el azar en 001-2017 y 001-2019, pero no en 001-2020.
 
 ## Alcance de la evaluación (Figura 1)
 
 ![Flujo de una BCI motora para el control de una órtesis de mano](figures/Figura_pipeline_BCI.png)
 
-**Figura 1.** Flujo de una BCI motora para el control de una órtesis de mano y alcance de la evaluación de este trabajo. El recuadro naranja delimita el alcance de la **evaluación offline**, que cubre los **pasos 3 a 5** (segmentación en épocas, extracción de características o aprendizaje profundo, y decodificación de la intención). El **paso 6** (comando a la órtesis de mano) y la validación en línea en lazo cerrado quedan **fuera del alcance**. El script que genera la figura es [`scripts/make_fig_pipeline_bci.py`](scripts/make_fig_pipeline_bci.py). Esta versión del repositorio corresponde a la versión final del artículo (noviembre 2026).
+**Figura 1.** Flujo de una BCI motora para el control de una órtesis de mano y alcance de la evaluación de este trabajo. El recuadro naranja delimita el alcance de la **evaluación offline**, que cubre los **pasos 3 a 5** (segmentación en épocas, extracción de características o aprendizaje profundo, y decodificación de la intención). El **paso 6** (comando a la órtesis de mano) y la validación en línea en lazo cerrado quedan **fuera del alcance**.
+
+## Correspondencia entre el artículo y el repositorio
+| Elemento del artículo | Contenido | Archivo en el repositorio |
+|---|---|---|
+| Tabla 1 | Correspondencia entre objetivos específicos, etapas y secciones del artículo | — (texto del artículo) |
+| Tabla 2 | Conjuntos de evaluación y participantes | [docs/DATOS.md](docs/DATOS.md) |
+| Tabla 3 | Requisitos para que un diagrama DC sea admisible | — (texto del artículo) |
+| Tabla 4 | Exactitud balanceada entre participantes (6 modelos × 6 conjuntos, IC y robustez con Holm) | [`v5/tablas/v5_cross_subject_summary_holm.csv`](v5/tablas/v5_cross_subject_summary_holm.csv) |
+| Tabla 5 | Ablación exploratoria de banda (A0, A1, A2, B1, C1 y contrastes) | [`v5/tablas/ablation_summary_36.csv`](v5/tablas/ablation_summary_36.csv) |
+| Tabla 6 | Comparación de los seis modelos: estrategia, razón de inclusión, rango medio y resultados robustos | [`v5/code/models.py`](v5/code/models.py), [`v5/tablas/v5_cross_subject_summary_holm.csv`](v5/tablas/v5_cross_subject_summary_holm.csv) |
+| Figura 1 | Flujo de una BCI motora y alcance de la evaluación | [`figures/Figura_pipeline_BCI.png`](figures/Figura_pipeline_BCI.png), [`scripts/make_fig_pipeline_bci.py`](scripts/make_fig_pipeline_bci.py) |
+| Figuras 2 y 3 | Etapas del protocolo y flujo PRISMA de la revisión estructurada | — (figuras del artículo) |
+| Figuras 4 y 5 | Diagrama de diferencia crítica y exactitud balanceada por modelo | [`v5/tablas/v5_cross_subject_summary_holm.csv`](v5/tablas/v5_cross_subject_summary_holm.csv) (datos de origen) |
+| Código de la evaluación | Épocas, seis modelos y evaluación entre participantes | [`v5/code`](v5/code) |
+| Código de la ablación exploratoria | Brazos A1, A2, B1 y C1 (Tensor-CSPNet) | [`v5/ablacion_banda/code`](v5/ablacion_banda/code) |
+| Tiempos de entrenamiento de las redes | Segundos por partición | [`v5/tablas/v5_timing.csv`](v5/tablas/v5_timing.csv) |
+| Registro de procedencia | SHA-256 de los archivos ejecutados y adaptaciones de la versión pública | [`v5/PROCEDENCIA.md`](v5/PROCEDENCIA.md) |
+| Licencia | MIT | [`LICENSE`](LICENSE) |
+
+## Mapa del repositorio
+```
+├── README.md                     # esta portada
+├── LICENSE                       # licencia MIT
+├── CITATION.cff                  # datos de cita
+├── v5/                           # código y resultados del artículo
+│   ├── README.md                 #   descripción e instrucciones de reproducción
+│   ├── code/                     #   extract_epochs.py, models.py, evaluate.py
+│   ├── ablacion_banda/           #   código y configuración de la ablación exploratoria de banda
+│   ├── scripts/                  #   descarga, descompresión y control con etiquetas permutadas
+│   ├── tablas/                   #   resultados agregados (sin datos por participante)
+│   ├── PROCEDENCIA.md            #   SHA-256 de los archivos ejecutados
+│   └── requirements_v5_pip_freeze.txt  # entorno exacto de la ejecución
+└── (raíz)                        # material heredado de una fase exploratoria preliminar; ver la nota final
+```
+
+## Inicio rápido
+Las instrucciones completas están en [`v5/README.md`](v5/README.md).
+1. **Clonar el repositorio.**
+   ```bash
+   git clone https://github.com/carlosferrinbolanos-design/Protocolo-Evaluacion-Modelos-Clasificacion-EEG-Intencion-Movimiento.git
+   cd Protocolo-Evaluacion-Modelos-Clasificacion-EEG-Intencion-Movimiento
+   ```
+2. **Consultar los resultados sin ejecutar nada:** abra [`v5/tablas/v5_cross_subject_summary_holm.csv`](v5/tablas/v5_cross_subject_summary_holm.csv) y [`v5/tablas/ablation_summary_36.csv`](v5/tablas/ablation_summary_36.csv).
+3. **Datos públicos.** Descargue de BNCI Horizon 2020 (<https://bnci-horizon-2020.eu/database/data-sets>) los conjuntos 001-2017, 001-2019 (el participante P01 desde Zenodo, <https://zenodo.org/records/2222268>) y 001-2020. Los datos no se redistribuyen aquí.
+4. **Entorno.** Python 3.12 y `pip install -r v5/requirements_v5_pip_freeze.txt`. Para el brazo C1, además, `pip install spd_learn==0.2.1`. Las redes se entrenaron con CUDA.
+5. **Épocas.** `python v5/code/extract_epochs.py 001-2017 <raíz_extraída_001-2017> v5/epochs` (y lo mismo con 001-2019 y 001-2020).
+6. **Evaluación.** Desde `v5/code`, ejecute `python evaluate.py cross ../epochs ../results CSP_LDA,FBCSP_SVM,MDM,EEGNet,ShallowConvNet,DeepConvNet`, luego `python evaluate.py score ../results` y después `bash ../scripts/run_permtrain.sh`.
+7. **Ablación.** Desde `v5/ablacion_banda/code`, ejecute `python ablation_v1_en_ejecucion.py all`; para C1, `python c1/c1_runner_v2.py` y después `python c1/score_c1.py`.
+8. Compare con `v5/tablas/`. El entrenamiento en GPU no es reproducible bit a bit, así que se esperan diferencias pequeñas en las redes.
+
+## Datos
+Los registros de BNCI 001-2017 ([10.5281/zenodo.834976](https://doi.org/10.5281/zenodo.834976)), 001-2019 ([10.5281/zenodo.2222268](https://doi.org/10.5281/zenodo.2222268)) y 001-2020 (BNCI Horizon 2020) tienen licencia CC BY 4.0 y **no se redistribuyen**.
+
+## Limitaciones
+Las principales, según el artículo, son:
+- Los seis bloques provienen de tres estudios y no son independientes (N = 6), por lo que Friedman y Nemenyi son exploratorios.
+- Las bandas de entrada se fijaron de manera distinta para cada familia (8–30 Hz en los métodos clásicos, desde 0.5 Hz en las redes), así que la comparación entre familias está confundida con la banda; la ablación examina esa diferencia de forma exploratoria.
+- En 001-2017 ejecución y en 001-2020, la ventana incluye la ejecución del movimiento, y no se eliminó el EOG; parte de lo decodificado podría provenir de artefactos.
+- La corrida principal reporta solo exactitud balanceada; el MCC no se calculó en la evaluación principal.
+- La evaluación fue solo offline: no se midió el desempeño en línea ni el tiempo de inferencia.
 
 ## Cita
 > Rodriguez Chamorro, D. A., y Ferrin Bolaños, C. D. (2026). *Protocolo de evaluación comparativa con diagrama de diferencia crítica para decodificar la intención de movimiento de mano desde EEG orientado a órtesis en lesión medular.* [Revista, volumen, páginas y DOI por completar cuando se publique.]
 
-Ver también [`CITATION.cff`](CITATION.cff). Si usa los datos, cite además a Ofner et al. (2017, 2019) y Schwarz et al. (2020) (ver [docs/DATOS.md](docs/DATOS.md)).
-
-## Inicio rápido
-**A. Verificar la estadística en 5 minutos, sin datos EEG ni GPU:**
-```bash
-git clone https://github.com/carlosferrinbolanos-design/Protocolo-Evaluacion-Modelos-Clasificacion-EEG-Intencion-Movimiento.git && cd Protocolo-Evaluacion-Modelos-Clasificacion-EEG-Intencion-Movimiento
-pip install -r requirements.txt
-export RESULTADOS=$(mktemp -d) && cp -r preds $RESULTADOS/ && mkdir $RESULTADOS/tables $RESULTADOS/figures
-python scripts/04_analyze.py && python scripts/04b_pairwise_LME.py && python scripts/05_tables.py && python scripts/06_fig_cajas.py
-python scripts/verificar_resultados.py --regenerado $RESULTADOS/tables --estricto   # → RESULTADO: VERIFICADO
-```
-**B. Reproducir todo desde los datos públicos:** abra el cuaderno en Colab (botón de arriba), elija GPU T4, fije `MODO = "RAPIDO"` o `"COMPLETO"` y ejecute todo.
-
-## Mapa del repositorio
-```
-├── TESIS_pipeline_reproducible.ipynb   # cuaderno de extremo a extremo (sin ejecutar), estructurado como el artículo
-├── RESULTS.md                          # informe completo de las ejecuciones (16-11-2026)
-├── scripts/                            # código que produjo los números publicados
-│   ├── core.py                         #   particiones 80/20 disjuntas por participante, permutación, guardado
-│   ├── 01_extract_epochs.py            #   épocas desde los manifiestos (Análisis/Diseño)
-│   ├── 02_run_classical.py             #   CSP+LDA, FBCSP+SVM, MDM (Implementación)
-│   ├── deep_core.py, 03_run_deep.py    #   EEGNet, ShallowConvNet, DeepConvNet (--weighted_cosine en 001-2019)
-│   ├── 04_analyze.py, 04b_pairwise_LME.py  # métricas, Friedman/Nemenyi/DC, Wilcoxon-Holm, Bayes, azar (Pruebas)
-│   ├── 05_tables.py, 06_fig_cajas.py   #   tablas y figuras en español
-│   ├── make_fig_pipeline_bci.py        #   Figura 1 del artículo (pipeline de la BCI motora)
-│   ├── verificar_resultados.py         #   comparación de lo regenerado con lo publicado, con tolerancias
-│   ├── build_notebook.py, terminologia.py  # generación del cuaderno
-│   └── colab/                          #   lanzadores usados en Colab (VMs efímeras)
-├── configs/                            # configuración establecida del estudio (JSON)
-├── manifests/                          # manifiestos de épocas (metadatos; sin señal)
-├── preds/                              # 216 predicciones por época (.csv.gz) + metadatos (1,8 MB)
-├── tables/                             # tablas publicadas (CSV, JSON, Markdown en español)
-│   ├── anteriores_sin_ponderacion_ni_scheduler/   # v1: redes de 001-2019 sin ponderación ni programador
-│   └── v3_particion_unica_estudio/     # ejecución v3 del estudio (partición única, 6 conjuntos de evaluación)
-├── figures/                            # Figura 1 (pipeline BCI), diagramas DC y figuras de cajas (PNG 300 ppp, SVG, PDF)
-└── docs/                               # METODOLOGIA, DATOS, MODELOS, ESTADISTICA, REPRODUCIBILIDAD, RESULTADOS, LIMITACIONES, CHANGELOG
-```
-
-## Guía de reproducción paso a paso
-| Modo | Pasos | Hardware | Tiempo estimado | Unidades de cómputo Colab |
-|---|---|---|---|---|
-| Estadística desde `preds/` | Inicio rápido A, o cuaderno con `USAR_PREDICCIONES_GUARDADAS = True` | CPU | < 5 min | 0–0,2 |
-| `RAPIDO` | Cuaderno: 0-1 (clonar + instalar) → 0-2 (configuración) → A-1 (descarga de unos 28 GB de Zenodo) → A-2 (épocas) → B-1 (particiones) → P-1 (k = 0, 6 modelos) → P-2…P-7 | Colab con GPU T4 (unos 12 GB de RAM y 40 GB de disco) | 1,5–2 h | 3–4 |
-| `COMPLETO` | Igual que RAPIDO, con k = 0…9 y permutación en k = 0, 1 (216 corridas) | Colab con GPU T4 | 8–10 h en una VM (o unas 1,5 h repartido en 4 VMs, como en el estudio) | 12–18 (el estudio usó 3,21 con VMs en paralelo y modelos clásicos en CPU) |
-
-Detalles, semillas, límites del determinismo y lista de verificación para revisores: [docs/REPRODUCIBILIDAD.md](docs/REPRODUCIBILIDAD.md).
-
-## Salidas esperadas
-**Exactitud balanceada y MCC (media ± DE en 10 particiones; `tables/summary_mean_sd.csv`).** El azar de la exactitud balanceada es 0,143 en 001-2017 y 0,200 en 001-2019; el del MCC es 0.
-
-| Conjunto de evaluación | Modelo | Exactitud balanceada | MCC |
-|---|---|---|---|
-| 001-2017 ejecución (ME) | CSP+LDA | 0,144 ± 0,003 | 0,002 ± 0,005 |
-| 001-2017 ejecución (ME) | FBCSP+SVM | 0,144 ± 0,003 | 0,001 ± 0,006 |
-| 001-2017 ejecución (ME) | MDM | 0,144 ± 0,006 | 0,001 ± 0,008 |
-| 001-2017 ejecución (ME) | EEGNet | 0,144 ± 0,004 | 0,001 ± 0,005 |
-| 001-2017 ejecución (ME) | ShallowConvNet | 0,143 ± 0,006 | 0,000 ± 0,008 |
-| 001-2017 ejecución (ME) | DeepConvNet | 0,142 ± 0,003 | -0,001 ± 0,006 |
-| 001-2017 imaginación (MI) | CSP+LDA | 0,142 ± 0,004 | 0,000 ± 0,008 |
-| 001-2017 imaginación (MI) | FBCSP+SVM | 0,142 ± 0,003 | 0,000 ± 0,006 |
-| 001-2017 imaginación (MI) | MDM | 0,143 ± 0,001 | 0,001 ± 0,006 |
-| 001-2017 imaginación (MI) | EEGNet | 0,142 ± 0,002 | -0,002 ± 0,005 |
-| 001-2017 imaginación (MI) | ShallowConvNet | 0,144 ± 0,005 | 0,001 ± 0,007 |
-| 001-2017 imaginación (MI) | DeepConvNet | 0,142 ± 0,002 | -0,001 ± 0,004 |
-| 001-2019 lesión medular | CSP+LDA | 0,211 ± 0,017 | 0,014 ± 0,022 |
-| 001-2019 lesión medular | FBCSP+SVM | 0,208 ± 0,019 | 0,011 ± 0,025 |
-| 001-2019 lesión medular | MDM | 0,220 ± 0,017 | 0,027 ± 0,023 |
-| 001-2019 lesión medular | EEGNet | 0,199 ± 0,013 | -0,001 ± 0,018 |
-| 001-2019 lesión medular | ShallowConvNet | 0,204 ± 0,011 | 0,005 ± 0,015 |
-| 001-2019 lesión medular | DeepConvNet | 0,201 ± 0,015 | 0,001 ± 0,019 |
-
-**Prueba global (`tables/stats.json`, `tables/TABLAS_ES_estadistica.md`):**
-- **Bloques = 3 conjuntos de evaluación, exactitud balanceada:** χ²(5) = 10,48; p asintótica = 0,063; p Iman-Davenport = 0,019; p por permutación = 0,026; DC = 4,35. Rangos: MDM 1,67; CSP+LDA 2,17; FBCSP+SVM 3,17; ShallowConvNet 3,33; EEGNet 5,00; DeepConvNet 5,67. Ningún par supera la DC.
-- **Bloques = 3 conjuntos de evaluación, MCC:** χ²(5) = 10,81; p = 0,055; p por permutación = 0,023.
-- **Bloques alternativos, exactitud balanceada:** partición × conjunto de evaluación (N = 30), p = 0,565; participante × conjunto de evaluación (N = 35), p = 0,518; solo 001-2019 (N = 10), p = 0,227.
-- **Por pares:** ningún par de Wilcoxon sobrevive a Holm (p de Holm mínima = 0,238). P(ROPE) ≥ 0,88 en los 15 pares de exactitud balanceada.
-- **Frente al azar:** MDM en 001-2019 tiene p = 0,005 sin corregir y p de Holm = 0,088; el resto tiene p de Holm = 1.
-- **Control por permutación:** exactitud balanceada de 0,133–0,149 en 001-2017 y 0,175–0,222 en 001-2019, es decir, en el nivel de azar.
-
-**Sumas de verificación:** [`docs/SHA256SUMS.txt`](docs/SHA256SUMS.txt) (tablas, predicciones y cuaderno). Regenerar la estadística desde `preds/` produce tablas idénticas byte a byte. Verifíquelo con `sha256sum -c docs/SHA256SUMS.txt` o con `scripts/verificar_resultados.py --estricto`.
-
-## Correspondencia entre el artículo y el repositorio
-| Elemento del artículo | Celda del cuaderno | Script | Archivo de salida |
-|---|---|---|---|
-| Figura 1: flujo de una BCI motora | — (alcance: evaluación offline, pasos 3 a 5; paso 6 y lazo cerrado fuera de alcance) | `make_fig_pipeline_bci.py` | `figures/Figura_pipeline_BCI.png` |
-| Figura 2: etapas del protocolo | Estructura A (Análisis) → B (Diseño) → C (Implementación) → D (Pruebas) | — | [docs/METODOLOGIA.md](docs/METODOLOGIA.md) (diagrama mermaid) |
-| Figura 3: flujo PRISMA | No aplica (revisión de literatura) | — | — |
-| Tabla 1: conjuntos de evaluación y partición disjunta (k = 0: S08 S13 S15 / S08 S10 S14 / P06 P10) | A-2, B-1 | `01_extract_epochs.py`, `core.py::split` | `preds/*__s0.json` (`test_subjects`), `tables/v3_particion_unica_estudio/` |
-| Tabla 2: requisitos del diagrama DC | P-3 (N, k, bloques, independencia) | `04_analyze.py` | `tables/stats.json`, [docs/ESTADISTICA.md](docs/ESTADISTICA.md) |
-| Tabla 3: exactitud balanceada real y permutada, partición única (6 conjuntos de evaluación) | P-1, P-2 (k = 0) | v3 del estudio; `02_run_classical.py` y `03_run_deep.py` con k = 0 | `tables/v3_particion_unica_estudio/*.csv`, `tables/reproduccion_semilla0_vs_david.csv` |
-| Figura 4: DC con partición única (v2) | P-3 y P-5 con k = 0 | — (figura v2 del estudio) | Valores en `tables/v3_particion_unica_estudio/RESULTADOS_ETIQUETAS_REALES_CONSOLIDADOS_V2.csv` |
-| Tabla 4: exactitud balanceada y MCC en 10 particiones (media ± DE) | P-2, P-6 | `04_analyze.py`, `05_tables.py` | `tables/summary_mean_sd.csv`, `tables/TABLAS_ES_listas_para_pegar.md` |
-| Tabla 4: rango promedio (N = 3) | P-3 | `04_analyze.py` | `tables/stats.json` → `blocks_strata.avg_ranks`; `tables/TABLAS_ES_estadistica.md` |
-| Tabla 4: p de Holm frente al azar en LM | P-4 | `04_analyze.py` | `tables/vs_chance.csv` (`p_holm`) |
-| Figura 5: exactitud balanceada en las 10 particiones | P-5 | `06_fig_cajas.py` | `figures/Figura_cajas_exactitud_balanceada.png` |
-| Texto: Friedman χ² = 10,48, p = 0,063, p por permutación = 0,026, DC = 4,35 | P-3 | `04_analyze.py` | `tables/stats.json` → `balanced_accuracy.blocks_strata` |
-| Texto: Wilcoxon-Holm y ROPE | P-4 | `04_analyze.py`, `04b_pairwise_LME.py` | `tables/pairwise_*.csv` |
-| Texto: control por permutación (sin fuga de información) | P-1, P-4 | `02_run_classical.py`, `03_run_deep.py --control labels_permuted_within_train_participant` | `tables/permutation_control.csv` |
-| Material suplementario: DC con bloques alternativos y solo LM | P-5 | `04_analyze.py` | `figures/DC_*` |
-| Material suplementario: F1 macro y kappa | P-2, P-6 | `05_tables.py` | `tables/TABLAS_ES_listas_para_pegar.md` |
-
-## Figuras
-La numeración coincide con la versión final del artículo. La Figura 1 está al inicio; la Figura 3 (PRISMA) y la Figura 4 (DC de la partición única v2) pertenecen al artículo y no se regeneran aquí.
-
-| | |
-|---|---|
-| ![Figura 1. Flujo de una BCI motora](figures/Figura_pipeline_BCI.png) | ![Figura 5. Exactitud balanceada en las 10 particiones](figures/Figura_cajas_exactitud_balanceada.png) |
-| ![DC exactitud balanceada (material suplementario, 10 particiones)](figures/DC_exactitud_balanceada_bloques_conjuntos.png) | ![DC MCC (material suplementario, 10 particiones)](figures/DC_MCC_bloques_conjuntos.png) |
-
-## Datos
-Los registros de BNCI 001-2017 ([10.5281/zenodo.834976](https://doi.org/10.5281/zenodo.834976)), 001-2019 ([10.5281/zenodo.2222268](https://doi.org/10.5281/zenodo.2222268)) y 001-2020 (BNCI Horizon 2020) tienen licencia CC BY 4.0 y **no se redistribuyen**. Ver [docs/DATOS.md](docs/DATOS.md).
-
-## Limitaciones
-Las principales son:
-- 001-2020 no se pudo descargar el 16-11-2026 (servidor oficial caído), así que solo tiene partición única.
-- La prueba global tiene N = 3 bloques.
-- Los bloques alternativos no son independientes.
-- Las redes en GPU no son deterministas (variación de hasta 0,0125 en exactitud balanceada).
-- En 001-2019, las semillas 0/6 y 2/8 repiten el conjunto de prueba.
-
-Lista completa: [docs/LIMITACIONES.md](docs/LIMITACIONES.md).
+Ver también [`CITATION.cff`](CITATION.cff). Si usa los datos, cite además a Ofner et al. (2017, 2019) y Schwarz et al. (2020).
 
 ## Licencia
 El código tiene licencia [MIT](LICENSE). Los datos pertenecen a sus autores (CC BY 4.0).
+
+## Otros contenidos del repositorio
+Los scripts, el cuaderno y las salidas heredados que se encuentran en la raíz del repositorio (`TESIS_pipeline_reproducible.ipynb`, `RESULTS.md`, `scripts/`, `configs/`, `manifests/`, `preds/`, `tables/`, `figures/` y `docs/`) corresponden a una fase exploratoria preliminar anterior del estudio y se conservan como registro. Los resultados publicados del artículo corresponden a la evaluación definitiva enlazada al inicio de esta página (carpeta [`v5/`](v5/README.md)).

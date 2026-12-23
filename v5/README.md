@@ -1,8 +1,6 @@
-# Corrida v5 y ablación de banda (versión citada en el artículo)
+# Código y resultados del artículo
 
-Esta carpeta contiene el código de la **corrida v5** del pipeline y de la **ablación de banda exploratoria** (brazos A1, A2, B1 y C1). En ellas se basan todas las cifras del artículo desde la versión 4.x (noviembre de 2026). **No contiene datos EEG, épocas, predicciones por época ni identificadores de participantes.**
-
-> **v5 frente a v2.** La raíz del repositorio (`v1.0-articulo`: cuaderno, `scripts/`, `preds/`, `tables/`) corresponde a la evaluación **v2**, que el 14-11-2026 se declaró **piloto no citable**. La v5 la reemplaza con la misma configuración para todos los conjuntos, filtrado pasa-altos sobre la señal continua, selección de canales por nombre y 001-2020 completo. Para verificar el artículo, use esta carpeta.
+Esta carpeta contiene el código de la **evaluación principal** del pipeline y de la **ablación de banda exploratoria** (brazos A1, A2, B1 y C1). En ellas se basan todas las cifras del artículo. **No contiene datos EEG, épocas, predicciones por época ni identificadores de participantes.**
 
 ## Contenido
 | Ruta | Qué hace |
@@ -13,7 +11,7 @@ Esta carpeta contiene el código de la **corrida v5** del pipeline y de la **abl
 | `scripts/` | Descarga (`download.sh`), descompresión segura (`unzip_all.sh`) y control `permtrain` (`run_permtrain*.sh`). |
 | `ablacion_banda/code/ablation_v1_en_ejecucion.py` | Script que produjo A1, A2 y B1 (corrida 1, SHA-256 en `PROCEDENCIA.md`): `smoke`, `cross`, `permtrain`, `score`. |
 | `ablacion_banda/code/ablation.py` | Versión ampliada del mismo protocolo, con subcomandos de verificación: `check_splits`, `merge`, `a0check`, `c1sanity` y `score`. |
-| `ablacion_banda/code/c1/c1_runner_v2.py` | Brazo C1, Tensor-CSPNet (`spd_learn`) en banda baja: 4 subbandas (0.5–1.5, 1–2, 1.5–2.5 y 2–3 Hz; Butterworth de orden 4, `sosfiltfilt`), `n_patches = 4`, `tcn_channels = 16`, 20 épocas y AdamW. Mismas particiones y semillas que la v5; reanudable por partición. |
+| `ablacion_banda/code/c1/c1_runner_v2.py` | Brazo C1, Tensor-CSPNet (`spd_learn`) en banda baja: 4 subbandas (0.5–1.5, 1–2, 1.5–2.5 y 2–3 Hz; Butterworth de orden 4, `sosfiltfilt`), `n_patches = 4`, `tcn_channels = 16`, 20 épocas y AdamW. Mismas particiones y semillas que la evaluación principal; reanudable por partición. |
 | `ablacion_banda/code/c1/smoke_c1_cpu.py` | Prueba de humo de C1 en CPU (forma y finitud con 11 y 61 canales; una partición de 001-2020 gel). |
 | `ablacion_banda/code/c1/score_c1.py` | Script original que puntuó C1 con la misma función que A1, A2 y B1 (`evaluate.score_predictions`), más kappa y una validación contra A1 y B1 en 001-2017 ME. |
 | `ablacion_banda/v5-ablacion.json`, `v5-ablacion-corrida1.json` | Configuración de la ablación. La de la corrida 1 se escribió a posteriori. |
@@ -24,8 +22,8 @@ Esta carpeta contiene el código de la **corrida v5** del pipeline y de la **abl
 ## Brazos de la ablación de banda (exploratoria y post hoc)
 | Brazo | Modelo y banda | Nota |
 |---|---|---|
-| A0 | EEGNet en banda ancha (v5) | Referencia; reutiliza las predicciones de la v5, sin reentrenar. |
-| A1 | EEGNet en 0.5–3 Hz | Pasa-bajos Butterworth de orden 4 a 3 Hz sobre las épocas v5. |
+| A0 | EEGNet en banda ancha (evaluación principal) | Referencia; reutiliza las predicciones de la evaluación principal, sin reentrenar. |
+| A1 | EEGNet en 0.5–3 Hz | Pasa-bajos Butterworth de orden 4 a 3 Hz sobre las épocas de la evaluación principal. |
 | A2 | EEGNet en 8–30 Hz | Pasa-banda Butterworth de orden 4. |
 | B1 | MDM (OAS, distancia riemanniana) en 0.5–3 Hz | Mismo pasa-bajos que A1. |
 | C1 | Tensor-CSPNet en 0.5–3 Hz (4 subbandas) | Se ejecutó aparte, sin control con etiquetas de entrenamiento permutadas. Tardó unos 10 a 20 min por partición en una RTX 4070 SUPER. |
@@ -36,7 +34,7 @@ Estadística: exactitud balanceada y kappa por participante, promediadas por par
 1. **Datos públicos.** Descargue de BNCI Horizon 2020 (<https://bnci-horizon-2020.eu/database/data-sets>) los conjuntos **001-2017** (Ofner et al., 2017), **001-2019** (Ofner et al., 2019; el participante P01 desde el archivo de Zenodo) y **001-2020** (Schwarz et al., 2020). El conjunto 001-2017 también está disponible en MOABB (`Ofner2017`). `scripts/download.sh` espera un `download_list.txt` con pares «URL nombre» por línea, que debe armar desde esas páginas. Los datos no se redistribuyen aquí.
 2. **Entorno.** Python 3.12 y `pip install -r v5/requirements_v5_pip_freeze.txt`. Para C1, además, `pip install spd_learn==0.2.1` (la versión instalada en el entorno de la corrida; no figura en el congelado porque se instaló después). Las redes se entrenaron con CUDA, una sola corrida de GPU a la vez.
 3. **Épocas.** `python v5/code/extract_epochs.py 001-2017 <raíz_extraída_001-2017> v5/epochs` (y lo mismo con 001-2019 y 001-2020).
-4. **Corrida v5.** Desde `v5/code`, ejecute `python evaluate.py cross ../epochs ../results CSP_LDA,FBCSP_SVM,MDM,EEGNet,ShallowConvNet,DeepConvNet`, luego `python evaluate.py score ../results` y después `bash ../scripts/run_permtrain.sh` para el control con etiquetas de entrenamiento permutadas.
+4. **Evaluación principal.** Desde `v5/code`, ejecute `python evaluate.py cross ../epochs ../results CSP_LDA,FBCSP_SVM,MDM,EEGNet,ShallowConvNet,DeepConvNet`, luego `python evaluate.py score ../results` y después `bash ../scripts/run_permtrain.sh` para el control con etiquetas de entrenamiento permutadas.
 5. **Ablación.** Desde `v5/ablacion_banda/code`, ejecute `python ablation_v1_en_ejecucion.py all` (A1, A2, B1, `permtrain` y `score`). Para C1, ejecute `python c1/c1_runner_v2.py` y después `python c1/score_c1.py`.
 6. Compare con `v5/tablas/`. El entrenamiento con cuDNN no es reproducible bit a bit, así que se esperan diferencias pequeñas en las redes. Los métodos clásicos y la estadística sobre unas mismas predicciones son deterministas.
 
