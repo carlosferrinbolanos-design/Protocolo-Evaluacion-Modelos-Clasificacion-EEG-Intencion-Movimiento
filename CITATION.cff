@@ -5,6 +5,7 @@ version: "1.0.0"
 date-released: "2026-11-17"
 license: MIT
 repository-code: "https://github.com/carlosferrinbolanos-design/Protocolo-Evaluacion-Modelos-Clasificacion-EEG-Intencion-Movimiento"
+doi: "10.5281/zenodo.25550181"
 authors:
   - family-names: "Rodriguez Chamorro"
     given-names: "David Aogusto"

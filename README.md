@@ -2,6 +2,7 @@
 
 [![Licencia: MIT](https://img.shields.io/badge/licencia-MIT-blue.svg)](LICENSE)
 [![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](https://www.python.org/)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25550181.svg)](https://doi.org/10.5281/zenodo.25550181)
 
 **Este repositorio contiene el código y los resultados del artículo.** El código de la evaluación está en [`v5/code`](v5/code), el de la ablación exploratoria de banda en [`v5/ablacion_banda/code`](v5/ablacion_banda/code), las tablas de resultados en [`v5/tablas`](v5/tablas) y el registro de procedencia (SHA-256 de los archivos ejecutados) en [`v5/PROCEDENCIA.md`](v5/PROCEDENCIA.md). **No contiene datos EEG:** se descargan de sus fuentes oficiales.
 
@@ -114,6 +115,8 @@ Las principales, según el artículo, son:
 
 ## Cita
 > Rodriguez Chamorro, D. A., y Ferrin Bolaños, C. D. (2026). *Protocolo de evaluación comparativa con diagrama de diferencia crítica para decodificar la intención de movimiento de mano desde EEG orientado a órtesis en lesión medular.* [Revista, volumen, páginas y DOI por completar cuando se publique.]
+
+Para citar el código y los resultados archivados en Zenodo: Rodriguez Chamorro, D. A., y Ferrin Bolaños, C. D. (2026). *Comparación de técnicas de aprendizaje de máquina para la decodificación de intención de movimiento de la mano a partir de señales superficiales de EEG orientado al comando de una órtesis robótica: código y resultados* [Software]. Zenodo. [https://doi.org/10.5281/zenodo.25550181](https://doi.org/10.5281/zenodo.25550181)
 
 Ver también [`CITATION.cff`](CITATION.cff). Si usa los datos, cite además a Ofner et al. (2017, 2019) y Schwarz et al. (2020).
 
